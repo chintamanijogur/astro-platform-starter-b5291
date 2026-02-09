@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>local Shop Tracker</title>
+    <style>
+    /* --- CSS: DESIGNED FOR VISIBILITY & SPEED --- */
+    :root {
+        --primary: #2563eb;
+        --success: #16a34a; /* Green */
+        --danger: #dc2626;  /* Red */
+        --warning: #ca8a04; /* Orange/Gold */
+        --bg: #f3f4f6;
+        /* CHANGED: Made card background slightly transparent white so background shows through */
+        --card: rgba(255, 255, 255, 0.92); 
+        --text: #1f2937;
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        margin: 0;
+        padding: 0;
+        padding-bottom: 80px; /* Space for bottom nav */
+        -webkit-tap-highlight-color: transparent;
+
+        /* --- NEW: ADDING BACKGROUND IMAGE --- */
+        /* Ensure shop-bg.jpg is in the same folder as this HTML file */
+        background-image: url('shop-bg.jpg'); 
+        background-size: cover;      /* Ensure it covers the whole screen */
+        background-position: center; /* Center the image focus */
+        background-attachment: fixed;/* The background won't scroll with the list */
+        background-repeat: no-repeat;
+        /* Add a dark overlay tint so text pops */
+        box-shadow: inset 0 0 0 2000px rgba(0, 0, 0, 0.3); 
+    }
+
+    /* UTILITIES */
+    .hidden { display: none !important; }
+    .text-green { color: var(--success); }
+    .text-red { color: var(--danger); }
+    .text-orange { color: var(--warning); }
+    .bold { font-weight: 700; }
+    
+    /* HEADER */
+    header {
+        /* CHANGED: Slight transparency on header */
+        background: rgba(37, 99, 235, 0.95);
+        color: white;
+        padding: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .header-content h1 { margin: 0; font-size: 1.1rem; }
+    .header-content p { margin: 5px 0 0 0; font-size: 0.8rem; opacity: 0.9; }
+
+    /* LANGUAGE SELECTOR */
+    .lang-select {
+        background: white;
+        color: var(--primary);
+        border: none;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-weight: bold;
+        font-size: 0.9rem;
+    }
+
+    /* DASHBOARD CARDS */
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding: 15px;
+    }
+    
+    .card {
+        background: var(--card); /* Uses the new transparent white */
+        padding: 15px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15); /* Slightly stronger shadow for contrast */
+        text-align: center;
+        backdrop-filter: blur(5px); /* Optional: Blurs background behind cards for modern look */
+    }
+
+    .card.full-width { grid-column: span 2; }
+    
+    .stat-label { font-size: 0.85rem; color: #6b7280; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 1.5rem; font-weight: 800; }
+    
+    /* ACTION BUTTONS (BIG & EASY) */
+    .action-container {
+        padding: 0 15px 15px 15px;
+        display: flex;
+        gap: 10px;
+    }
+    
+    .btn-action {
+        flex: 1;
+        padding: 15px;
+        border: none;
+        border-radius: 10px;
+        color: white;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .btn-add { background-color: var(--success); }
+    .btn-sub { background-color: var(--danger); }
+
+    /* LISTS */
+    .section-title {
+        padding: 0 15px;
+        margin-top: 10px;
+        font-size: 1.1rem;
+        /* CHANGED: Lighter text color for better contrast on dark background overlay */
+        color: #f3f4f6; 
+        text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .list-container {
+        padding: 0 15px;
+    }
+
+    .list-item {
+        background: var(--card); /* Uses transparent white */
+        padding: 12px;
+        margin-bottom: 8px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-left: 5px solid #ccc;
+        backdrop-filter: blur(5px);
+    }
+    
+    .list-item.income { border-left-color: var(--success); }
+    .list-item.expense { border-left-color: var(--danger); }
+
+    .item-details h4 { margin: 0; font-size: 1rem; }
+    .item-details p { margin: 2px 0 0 0; font-size: 0.8rem; color: #6b7280; }
+    .item-amount { font-weight: bold; font-size: 1.1rem; }
+
+    /* FORMS & MODALS */
+    .modal {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.6); /* Darker dimming */
+        display: flex;
+        justify-content: center;
+        align-items: flex-end; /* Bottom sheet style */
+        z-index: 1000;
+    }
+
+    .modal-content {
+        background: #ffffff; /* Keep modals solid white for easier typing */
+        width: 100%;
+        max-width: 600px;
+        border-radius: 20px 20px 0 0;
+        padding: 20px;
+        animation: slideUp 0.3s ease-out;
+    }
+
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: 600; }
+    .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        box-sizing: border-box; /* Fix width issues */
+    }
+    .form-control:focus { border-color: var(--primary); outline: none; }
+
+    .btn-block { width: 100%; padding: 15px; border-radius: 8px; border: none; font-size: 1.1rem; font-weight: bold; color: white; cursor: pointer; }
+    .btn-cancel { background: #9ca3af; margin-top: 10px; }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+        position: fixed;
+        bottom: 0; left: 0; width: 100%;
+        /* CHANGED: Slight transparency */
+        background: rgba(255, 255, 255, 0.95);
+        display: flex;
+        justify-content: space-around;
+        padding: 10px 0;
+        border-top: 1px solid #e5e7eb;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        backdrop-filter: blur(5px);
+    }
+
+    .nav-item {
+        text-align: center;
+        font-size: 0.75rem;
+        color: #6b7280;
+        cursor: pointer;
+        flex: 1;
+    }
+    .nav-item.active { color: var(--primary); font-weight: bold; }
+    .nav-icon { font-size: 1.5rem; display: block; margin-bottom: 2px; }
+
+    /* UDHAR/CREDIT STYLES */
+    .credit-badge {
+        background: #eff6ff;
+        color: var(--primary);
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+</style>
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <h1 data-key="shop_name">My General Store</h1>
+            <p id="currentDate">Loading...</p>
+        </div>
+        <select id="langSelect" class="lang-select" onchange="changeLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="hi">हिंदी</option>
+            <option value="kn">ಕನ್ನಡ</option>
+        </select>
+    </header>
+
+    <main id="mainContainer">
+        
+        <div id="view-home">
+            <div class="dashboard-grid">
+                <div class="card full-width">
+                    <div class="stat-label" data-key="today_profit">Today's Profit</div>
+                    <div class="stat-value" id="todayProfit">₹0</div>
+                </div>
+                <div class="card">
+                    <div class="stat-label" data-key="today_sales">Today's Sales</div>
+                    <div class="stat-value text-green" id="todayIncome">₹0</div>
+                </div>
+                <div class="card">
+                    <div class="stat-label" data-key="today_expense">Today's Expense</div>
+                    <div class="stat-value text-red" id="todayExpense">₹0</div>
+                </div>
+            </div>
+
+            <div class="action-container">
+                <button class="btn-action btn-add" onclick="openModal('income')">
+                    <span data-key="btn_add_sale">+ ADD SALE</span>
+                </button>
+                <button class="btn-action btn-sub" onclick="openModal('expense')">
+                    <span data-key="btn_add_expense">- ADD EXPENSE</span>
+                </button>
+            </div>
+
+            <div class="section-title">
+                <span data-key="recent_activity">Recent Activity</span>
+                <small onclick="switchView('history')" style="color:var(--primary)" data-key="view_all">View All</small>
+            </div>
+            <div class="list-container" id="recentList">
+                </div>
+        </div>
+
+        <div id="view-credit" class="hidden">
+            <div class="section-title">
+                <span data-key="customer_credit">Customer Credit (Udhar)</span>
+                <button class="credit-badge" style="border:none" onclick="openCreditModal()" data-key="new_customer">+ New</button>
+            </div>
+            <div class="card" style="margin: 15px;">
+                <div class="stat-label" data-key="total_pending">Total Pending Collection</div>
+                <div class="stat-value text-orange" id="totalCredit">₹0</div>
+            </div>
+            <div class="list-container" id="creditList">
+                </div>
+        </div>
+
+        <div id="view-reports" class="hidden">
+            <div class="dashboard-grid">
+                <div class="card full-width">
+                    <div class="stat-label" data-key="month_profit">This Month's Profit</div>
+                    <div class="stat-value" id="monthProfit">₹0</div>
+                </div>
+                <div class="card">
+                    <div class="stat-label" data-key="stock_spend">Stock Spending</div>
+                    <div class="stat-value text-red" id="monthStock">₹0</div>
+                </div>
+                <div class="card">
+                    <div class="stat-label" data-key="other_expense">Other Expenses</div>
+                    <div class="stat-value text-red" id="monthOther">₹0</div>
+                </div>
+            </div>
+            
+            <div class="section-title" data-key="tools">Tools</div>
+            <div class="list-container">
+                <div class="list-item" onclick="backupData()">
+                    <div class="item-details"><h4 data-key="backup">💾 Backup Data</h4></div>
+                </div>
+                <div class="list-item" onclick="restoreData()">
+                    <div class="item-details"><h4 data-key="restore">📂 Restore Data</h4></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="transactionModal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="modalTitle">Add Sale</h2>
+            <form id="transForm" onsubmit="handleTransactionSubmit(event)">
+                <input type="hidden" id="transType">
+                
+                <div class="form-group">
+                    <label data-key="amount">Amount (₹)</label>
+                    <input type="number" id="amount" class="form-control" placeholder="0" required inputmode="numeric">
+                </div>
+
+                <div class="form-group" id="categoryGroup">
+                    <label data-key="category">Category</label>
+                    <select id="category" class="form-control">
+                        </select>
+                </div>
+
+                <div class="form-group">
+                    <label data-key="note_label">Note / Item Name</label>
+                    <input type="text" id="note" class="form-control" placeholder="">
+                </div>
+
+                <button type="submit" class="btn-block" id="modalSubmitBtn">Save</button>
+                <button type="button" class="btn-block btn-cancel" onclick="closeModal()" data-key="cancel">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="creditModal" class="modal hidden">
+        <div class="modal-content">
+            <h2 data-key="manage_udhar">Manage Udhar</h2>
+            <form id="creditForm" onsubmit="handleCreditSubmit(event)">
+                <div class="form-group">
+                    <label data-key="cust_name">Customer Name</label>
+                    <input type="text" id="custName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label data-key="amount_given">Amount Given (₹)</label>
+                    <input type="number" id="custAmount" class="form-control" required inputmode="numeric">
+                </div>
+                <button type="submit" class="btn-block btn-add" data-key="save_entry">Save Entry</button>
+                <button type="button" class="btn-block btn-cancel" onclick="document.getElementById('creditModal').classList.add('hidden')" data-key="cancel">Cancel</button>
+            </form>
+        </div>
+    </div>
+    
+    <input type="file" id="restoreFile" style="display:none" onchange="processRestore(this)">
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchView('home')" id="nav-home">
+            <span class="nav-icon">🏠</span>
+            <span data-key="nav_home">Home</span>
+        </div>
+        <div class="nav-item" onclick="switchView('credit')" id="nav-credit">
+            <span class="nav-icon">📒</span>
+            <span data-key="nav_udhar">Udhar</span>
+        </div>
+        <div class="nav-item" onclick="switchView('reports')" id="nav-reports">
+            <span class="nav-icon">📊</span>
+            <span data-key="nav_reports">Reports</span>
+        </div>
+    </nav>
+
+    <script>
+        /* --- JAVASCRIPT: LOGIC & STORAGE & TRANSLATIONS --- */
+
+        // 1. LANGUAGE DICTIONARY
+        const dictionary = {
+            en: {
+                shop_name: "My General Store",
+                today_profit: "Today's Profit",
+                today_sales: "Today's Sales",
+                today_expense: "Today's Expense",
+                btn_add_sale: "+ ADD SALE",
+                btn_add_expense: "- ADD EXPENSE",
+                recent_activity: "Recent Activity",
+                view_all: "View All",
+                customer_credit: "Customer Credit (Udhar)",
+                new_customer: "+ New",
+                total_pending: "Total Pending",
+                month_profit: "This Month's Profit",
+                stock_spend: "Stock Purchase",
+                other_expense: "Other Expenses",
+                tools: "Tools",
+                backup: "💾 Backup Data",
+                restore: "📂 Restore Data",
+                amount: "Amount (₹)",
+                category: "Category",
+                note_label: "Note / Item Name",
+                cancel: "Cancel",
+                manage_udhar: "Manage Udhar",
+                cust_name: "Customer Name",
+                amount_given: "Amount Given",
+                save_entry: "Save Entry",
+                nav_home: "Home",
+                nav_udhar: "Udhar",
+                nav_reports: "Reports",
+                receive: "Receive",
+                delete_confirm: "Delete this entry?",
+                zero_balance_confirm: "Balance is zero. Remove customer from list?",
+                
+                // Categories
+                cat_sale: "General Sale",
+                cat_upi: "UPI Payment",
+                cat_other_inc: "Other Income",
+                cat_stock: "Stock Purchase",
+                cat_rent: "Rent",
+                cat_elec: "Electricity",
+                cat_trans: "Transport",
+                cat_wages: "Wages",
+                cat_pers: "Personal",
+                cat_other_exp: "Other",
+                
+                modal_sale_title: "Add Sale",
+                modal_exp_title: "Add Expense",
+                btn_save_inc: "Save Income",
+                btn_save_exp: "Save Expense"
+            },
+            hi: {
+                shop_name: "मेरी जनरल स्टोर",
+                today_profit: "आज का मुनाफा",
+                today_sales: "आज की बिक्री",
+                today_expense: "आज का खर्च",
+                btn_add_sale: "+ बिक्री जोड़ें",
+                btn_add_expense: "- खर्चा जोड़ें",
+                recent_activity: "हाल की गतिविधि",
+                view_all: "सभी देखें",
+                customer_credit: "ग्राहकों की उधारी",
+                new_customer: "+ नया ग्राहक",
+                total_pending: "कुल बकाया राशि",
+                month_profit: "इस महीने का मुनाफा",
+                stock_spend: "माल खरीद (Stock)",
+                other_expense: "अन्य खर्च",
+                tools: "टूल्स",
+                backup: "💾 बैकअप लें",
+                restore: "📂 डेटा रिकवर करें",
+                amount: "राशि (₹)",
+                category: "श्रेणी",
+                note_label: "नोट / आइटम का नाम",
+                cancel: "रद्द करें",
+                manage_udhar: "उधारी खाता",
+                cust_name: "ग्राहक का नाम",
+                amount_given: "दी गई राशि",
+                save_entry: "सेव करें",
+                nav_home: "होम",
+                nav_udhar: "उधारी",
+                nav_reports: "रिपोर्ट",
+                receive: "वसूली",
+                delete_confirm: "क्या आप इसे हटाना चाहते हैं?",
+                zero_balance_confirm: "हिसाब पूरा हो गया। ग्राहक को लिस्ट से हटा दें?",
+
+                // Categories
+                cat_sale: "सामान्य बिक्री",
+                cat_upi: "UPI पेमेंट",
+                cat_other_inc: "अन्य आय",
+                cat_stock: "माल खरीद (Stock)",
+                cat_rent: "किराया",
+                cat_elec: "बिजली बिल",
+                cat_trans: "गाड़ी भाड़ा (Transport)",
+                cat_wages: "मजदूरी",
+                cat_pers: "निजी खर्च",
+                cat_other_exp: "अन्य",
+
+                modal_sale_title: "बिक्री जोड़ें",
+                modal_exp_title: "खर्चा जोड़ें",
+                btn_save_inc: "बिक्री सेव करें",
+                btn_save_exp: "खर्चा सेव करें"
+            },
+            kn: {
+                shop_name: "ನನ್ನ ಜನರಲ್ ಸ್ಟೋರ್",
+                today_profit: "ಇಂದಿನ ಲಾಭ",
+                today_sales: "ಇಂದಿನ ಮಾರಾಟ",
+                today_expense: "ಇಂದಿನ ಖರ್ಚು",
+                btn_add_sale: "+ ಮಾರಾಟ ಸೇರಿಸಿ",
+                btn_add_expense: "- ಖರ್ಚು ಸೇರಿಸಿ",
+                recent_activity: "ಇತ್ತೀಚಿನ ವಹಿವಾಟು",
+                view_all: "ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ",
+                customer_credit: "ಗ್ರಾಹಕರ ಸಾಲ (ಉದ್ರಿ)",
+                new_customer: "+ ಹೊಸ ಗ್ರಾಹಕ",
+                total_pending: "ಒಟ್ಟು ಬಾಕಿ",
+                month_profit: "ಈ ತಿಂಗಳ ಲಾಭ",
+                stock_spend: "ಸ್ಟಾಕ್ ಖರೀದಿ",
+                other_expense: "ಇತರೆ ಖರ್ಚುಗಳು",
+                tools: "ಪರಿಕರಗಳು",
+                backup: "💾 ಡೇಟಾ ಸೇವ್ ಮಾಡಿ",
+                restore: "📂 ಡೇಟಾ ಲೋಡ್ ಮಾಡಿ",
+                amount: "ಮೊತ್ತ (₹)",
+                category: "ವರ್ಗ",
+                note_label: "ವಿವರ / ಐಟಂ ಹೆಸರು",
+                cancel: "ರದ್ದು ಮಾಡಿ",
+                manage_udhar: "ಉದ್ರಿ ಖಾತೆ",
+                cust_name: "ಗ್ರಾಹಕರ ಹೆಸರು",
+                amount_given: "ನೀಡಿದ ಮೊತ್ತ",
+                save_entry: "ಸೇವ್ ಮಾಡಿ",
+                nav_home: "ಮುಖಪುಟ",
+                nav_udhar: "ಉದ್ರಿ/ಸಾಲ",
+                nav_reports: "ವರದಿ",
+                receive: "ಸ್ವೀಕರಿಸಿ",
+                delete_confirm: "ಇದನ್ನು ಅಳಿಸಬೇಕೆ?",
+                zero_balance_confirm: "ಬಾಕಿ ಇಲ್ಲ. ಪಟ್ಟಿಯಿಂದ ತೆಗೆದುಹಾಕಬೇಕೆ?",
+
+                // Categories
+                cat_sale: "ಸಾಮಾನ್ಯ ಮಾರಾಟ",
+                cat_upi: "UPI ಪಾವತಿ",
+                cat_other_inc: "ಇತರೆ ಆದಾಯ",
+                cat_stock: "ಸ್ಟಾಕ್ ಖರೀದಿ",
+                cat_rent: "ಬಾಡಿಗೆ",
+                cat_elec: "ವಿದ್ಯುತ್ ಬಿಲ್",
+                cat_trans: "ಸಾರಿಗೆ ವೆಚ್ಚ",
+                cat_wages: "ಕೂಲಿ/ಸಂಬಳ",
+                cat_pers: "ಸ್ವಂತ ಖರ್ಚು",
+                cat_other_exp: "ಇತರೆ",
+
+                modal_sale_title: "ಮಾರಾಟ ಸೇರಿಸಿ",
+                modal_exp_title: "ಖರ್ಚು ಸೇರಿಸಿ",
+                btn_save_inc: "ಮಾರಾಟ ಸೇವ್ ಮಾಡಿ",
+                btn_save_exp: "ಖರ್ಚು ಸೇವ್ ಮಾಡಿ"
+            }
+        };
+
+        // 2. DATA STRUCTURE & STATE
+        let appData = {
+            transactions: [], 
+            credits: [],
+            lang: 'en' // Default language
+        };
+
+        // 3. INITIALIZATION
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            // Set dropdown to saved language
+            document.getElementById('langSelect').value = appData.lang;
+            applyLanguage(appData.lang);
+            updateDateDisplay();
+            refreshUI();
+        });
+
+        function changeLanguage(lang) {
+            appData.lang = lang;
+            saveData();
+            applyLanguage(lang);
+            refreshUI(); // Re-render lists to update text inside them
+        }
+
+        function applyLanguage(lang) {
+            const texts = dictionary[lang];
+            
+            // Update all elements with data-key attribute
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if(texts[key]) el.innerText = texts[key];
+            });
+
+            // Update placeholders
+            document.getElementById('note').placeholder = lang === 'en' ? "e.g. Rice, Salary" : (lang === 'hi' ? "जैसे: चावल, वेतन" : "ಉದಾ: ಅಕ್ಕಿ, ಸಂಬಳ");
+        }
+
+        function t(key) {
+            return dictionary[appData.lang][key] || key;
+        }
+
+        function updateDateDisplay() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            // Use the selected locale for date formatting
+            let locale = appData.lang === 'hi' ? 'hi-IN' : (appData.lang === 'kn' ? 'kn-IN' : 'en-IN');
+            document.getElementById('currentDate').innerText = new Date().toLocaleDateString(locale, options);
+        }
+
+        // 4. STORAGE
+        function saveData() {
+            localStorage.setItem('shopData', JSON.stringify(appData));
+            refreshUI();
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('shopData');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                appData = { ...appData, ...parsed }; // Merge to ensure lang exists
+            }
+        }
+
+        // 5. CORE LOGIC
+        function refreshUI() {
+            calculateDashboard();
+            renderRecentList();
+            renderCreditList();
+            calculateReports();
+        }
+
+        function calculateDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            let income = 0;
+            let expense = 0;
+
+            appData.transactions.forEach(t => {
+                if(t.date === today) {
+                    if(t.type === 'income') income += parseFloat(t.amount);
+                    if(t.type === 'expense') expense += parseFloat(t.amount);
+                }
+            });
+
+            document.getElementById('todayIncome').innerText = '₹' + income;
+            document.getElementById('todayExpense').innerText = '₹' + expense;
+            
+            const profit = income - expense;
+            const profitEl = document.getElementById('todayProfit');
+            profitEl.innerText = (profit >= 0 ? '₹' : '-₹') + Math.abs(profit);
+            profitEl.className = 'stat-value ' + (profit >= 0 ? 'text-green' : 'text-red');
+        }
+
+        // 6. TRANSACTION HANDLING
+        function openModal(type) {
+            document.getElementById('transactionModal').classList.remove('hidden');
+            document.getElementById('transType').value = type;
+            document.getElementById('amount').value = '';
+            document.getElementById('note').value = '';
+            
+            const btn = document.getElementById('modalSubmitBtn');
+            const title = document.getElementById('modalTitle');
+            const catSelect = document.getElementById('category');
+
+            catSelect.innerHTML = ''; // Clear options
+
+            if(type === 'income') {
+                title.innerText = t('modal_sale_title');
+                btn.className = 'btn-block btn-add';
+                btn.innerText = t('btn_save_inc');
+                
+                // Map internal keys to display text
+                const opts = [
+                    {val: 'General Sale', label: t('cat_sale')},
+                    {val: 'UPI Payment', label: t('cat_upi')},
+                    {val: 'Other Income', label: t('cat_other_inc')}
+                ];
+                opts.forEach(o => catSelect.add(new Option(o.label, o.val)));
+
+            } else {
+                title.innerText = t('modal_exp_title');
+                btn.className = 'btn-block btn-sub';
+                btn.innerText = t('btn_save_exp');
+                
+                const opts = [
+                    {val: 'Stock Purchase', label: t('cat_stock')},
+                    {val: 'Rent', label: t('cat_rent')},
+                    {val: 'Electricity', label: t('cat_elec')},
+                    {val: 'Transport', label: t('cat_trans')},
+                    {val: 'Wages', label: t('cat_wages')},
+                    {val: 'Personal', label: t('cat_pers')},
+                    {val: 'Other', label: t('cat_other_exp')}
+                ];
+                opts.forEach(o => catSelect.add(new Option(o.label, o.val)));
+            }
+            
+            document.getElementById('amount').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('transactionModal').classList.add('hidden');
+        }
+
+        function handleTransactionSubmit(e) {
+            e.preventDefault();
+            const type = document.getElementById('transType').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const category = document.getElementById('category').value; // Saves internal English value
+            const note = document.getElementById('note').value;
+
+            if(!amount) return;
+
+            const newTrans = {
+                id: Date.now(),
+                type,
+                amount,
+                category,
+                note,
+                date: new Date().toISOString().split('T')[0]
+            };
+
+            appData.transactions.unshift(newTrans);
+            saveData();
+            closeModal();
+        }
+
+        // Helper to translate saved categories for display
+        function getDisplayCategory(savedCat) {
+            const map = {
+                'General Sale': 'cat_sale', 'UPI Payment': 'cat_upi', 'Other Income': 'cat_other_inc',
+                'Stock Purchase': 'cat_stock', 'Rent': 'cat_rent', 'Electricity': 'cat_elec',
+                'Transport': 'cat_trans', 'Wages': 'cat_wages', 'Personal': 'cat_pers', 'Other': 'cat_other_exp',
+                'Udhar Payment': 'customer_credit' // fallback
+            };
+            return map[savedCat] ? t(map[savedCat]) : savedCat;
+        }
+
+        function renderRecentList() {
+            const list = document.getElementById('recentList');
+            list.innerHTML = '';
+            
+            const recent = appData.transactions.slice(0, 20);
+
+            if(recent.length === 0) {
+                list.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">No entries yet.</div>';
+                return;
+            }
+
+            recent.forEach(trans => {
+                const item = document.createElement('div');
+                item.className = `list-item ${trans.type}`;
+                const displayCat = getDisplayCategory(trans.category);
+                
+                item.innerHTML = `
+                    <div class="item-details">
+                        <h4>${displayCat}</h4>
+                        <p>${trans.note || ''} | ${trans.date}</p>
+                    </div>
+                    <div class="item-amount ${trans.type === 'income' ? 'text-green' : 'text-red'}">
+                        ${trans.type === 'income' ? '+' : '-'}₹${trans.amount}
+                    </div>
+                    <button style="background:none; border:none; color:#999; font-size:1.2rem; margin-left:10px;" onclick="deleteTransaction(${trans.id})">×</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function deleteTransaction(id) {
+            if(confirm(t('delete_confirm'))) {
+                appData.transactions = appData.transactions.filter(t => t.id !== id);
+                saveData();
+            }
+        }
+
+        // 7. UDHAR (CREDIT) LOGIC
+        function openCreditModal() {
+            document.getElementById('creditModal').classList.remove('hidden');
+            document.getElementById('custName').value = '';
+            document.getElementById('custAmount').value = '';
+        }
+
+        function handleCreditSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('custName').value;
+            const amount = parseFloat(document.getElementById('custAmount').value);
+
+            let customer = appData.credits.find(c => c.name.toLowerCase() === name.toLowerCase());
+
+            if(customer) {
+                customer.balance += amount;
+                customer.lastUpdate = new Date().toISOString().split('T')[0];
+            } else {
+                appData.credits.push({
+                    id: Date.now(),
+                    name,
+                    balance: amount,
+                    lastUpdate: new Date().toISOString().split('T')[0]
+                });
+            }
+            saveData();
+            document.getElementById('creditModal').classList.add('hidden');
+        }
+
+        function settleCredit(id) {
+            const amount = prompt(t('amount_given') + ":");
+            if(amount) {
+                const val = parseFloat(amount);
+                const cust = appData.credits.find(c => c.id === id);
+                if(cust) {
+                    cust.balance -= val;
+                    appData.transactions.unshift({
+                        id: Date.now(),
+                        type: 'income',
+                        amount: val,
+                        category: 'Udhar Payment',
+                        note: `From ${cust.name}`,
+                        date: new Date().toISOString().split('T')[0]
+                    });
+                    
+                    if(cust.balance <= 0) {
+                        if(confirm(t('zero_balance_confirm'))) {
+                            appData.credits = appData.credits.filter(c => c.id !== id);
+                        }
+                    }
+                    saveData();
+                }
+            }
+        }
+
+        function renderCreditList() {
+            const list = document.getElementById('creditList');
+            list.innerHTML = '';
+            let total = 0;
+
+            appData.credits.forEach(c => {
+                total += c.balance;
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <div class="item-details">
+                        <h4>${c.name}</h4>
+                        <p>${c.lastUpdate}</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div class="item-amount text-orange">₹${c.balance}</div>
+                        <button class="credit-badge" onclick="settleCredit(${c.id})">${t('receive')}</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+            document.getElementById('totalCredit').innerText = '₹' + total;
+        }
+
+        // 8. REPORTS & UTILS
+        function calculateReports() {
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            
+            let mIncome = 0;
+            let mStock = 0;
+            let mOther = 0;
+
+            appData.transactions.forEach(t => {
+                if(t.date.startsWith(currentMonth)) {
+                    if(t.type === 'income') mIncome += parseFloat(t.amount);
+                    if(t.type === 'expense') {
+                        if(t.category === 'Stock Purchase') mStock += parseFloat(t.amount);
+                        else mOther += parseFloat(t.amount);
+                    }
+                }
+            });
+
+            document.getElementById('monthProfit').innerText = '₹' + (mIncome - (mStock + mOther));
+            document.getElementById('monthStock').innerText = '₹' + mStock;
+            document.getElementById('monthOther').innerText = '₹' + mOther;
+        }
+
+        function switchView(viewName) {
+            ['home', 'credit', 'reports'].forEach(v => {
+                document.getElementById('view-' + v).classList.add('hidden');
+                document.getElementById('nav-' + v).classList.remove('active');
+            });
+            document.getElementById('view-' + viewName).classList.remove('hidden');
+            document.getElementById('nav-' + viewName).classList.add('active');
+        }
+
+        function backupData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const dlNode = document.createElement('a');
+            dlNode.setAttribute("href", dataStr);
+            dlNode.setAttribute("download", "shop_backup_" + new Date().toISOString().split('T')[0] + ".json");
+            document.body.appendChild(dlNode);
+            dlNode.click();
+            dlNode.remove();
+        }
+
+        function restoreData() {
+            document.getElementById('restoreFile').click();
+        }
+
+        function processRestore(input) {
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if(data.transactions && data.credits) {
+                        appData = data;
+                        saveData();
+                        alert('Data restored / डेटा वापस आ गया / ಡೇಟಾ ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ!');
+                        location.reload(); 
+                    } else {
+                        alert('Invalid file.');
+                    }
+                } catch(err) {
+                    alert('Error reading file.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+    </script>
+</body>
+</html>
